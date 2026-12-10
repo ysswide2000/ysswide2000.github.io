@@ -1,171 +1,21 @@
-<html lang="ru">
-<head>
-  <meta charset="UTF-8">
-  <title>Студенты</title>
-  <style>
-    body { font-family: sans-serif; max-width: 700px; margin: 20px auto; }
-    form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
-    label { font-size: 14px; }
-    input, button { padding: 8px; font-size: 14px; }
-    button { cursor: pointer; }
-    .student { padding: 8px 0; }
-    hr { border: none; border-top: 1px solid #ddd; }
-/* Стили для блока авторизации */
-.auth-block { margin-bottom: 20px; padding: 15px; background: #f4f4f4; border-radius: 8px; }
-#greeting { margin-top: 10px; font-weight: bold; color: #2e7d32; }
-</style>
-</head>
-<body>
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
 
-  <div class="auth-block">
-    <button id="login-btn" onclick="signInWithGitHub()">Войти через GitHub</button>
-    <button id="logout-btn" onclick="logOut()" style="display: none;">Выйти</button>
-    <div id="greeting"></div>
-  </div>
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyAG9AAX3HDWDgQJRJ7DEm0opLuc8hAupds",
+  authDomain: "mobile-app-3ecc6.firebaseapp.com",
+  projectId: "mobile-app-3ecc6",
+  storageBucket: "mobile-app-3ecc6.firebasestorage.app",
+  messagingSenderId: "714262656790",
+  appId: "1:714262656790:web:b44d39104ba5e582858237",
+  measurementId: "G-2V19VX9DR6"
+};
 
-  <form id="student-form">
-    <label>Имя
-      <input type="text" id="name" required>
-    </label>
-    <label>Специальность
-      <input type="text" id="major" required>
-    </label>
-    <label>Год выпуска
-      <input type="number" id="gradYear" required>
-    </label>
-    <button type="submit">Добавить студента</button>
-  </form>
-
-  <div id="student-display">Загрузка...</div>
-
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-database-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics-compat.js"></script>
-
-  <script>
-    // Конфигурация Firebase
-    const firebaseConfig = {
-      apiKey: "AIzaSyD3MQWSjZ6ie78R4C50led6lszWik7fUCo",
-      authDomain: "college-de6c8.firebaseapp.com",
-      databaseURL: "https://college-de6c8-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "college-de6c8",
-      storageBucket: "college-de6c8.firebasestorage.app",
-      messagingSenderId: "861971217667",
-      appId: "1:861971217667:web:0db8cf6fa388e030f2fd36",
-      measurementId: "G-QK3D6VZ86W"
-    };
-// Инициализация
-firebase.initializeApp(firebaseConfig);
-const database = firebase.database();
-const auth = firebase.auth();
-const studentsRef = database.ref('students');
-
-// ==========================================
-// БАЗА ДАННЫХ (Добавление и отображение)
-// ==========================================
-
-const form = document.getElementById('student-form');
-form.addEventListener('submit', (e) => {
-  e.preventDefault();
-
-  const name = document.getElementById('name').value.trim();
-  const major = document.getElementById('major').value.trim();
-  const gradYear = Number(document.getElementById('gradYear').value);
-
-  if (!name || !major || !gradYear) return;
-
-  const newStudentRef = studentsRef.push();
-  newStudentRef.set({ name, major, gradYear })
-    .then(() => {
-      form.reset();
-      console.log("Студент добавлен!");
-    })
-    .catch((error) => {
-      console.error("Ошибка записи:", error);
-      alert("Не удалось сохранить: " + error.message);
-    });
-});
-
-const displayElement = document.getElementById('student-display');
-
-studentsRef.on('value', (snapshot) => {
-  const data = snapshot.val();
-  if (!data) {
-    displayElement.textContent = "Студентов нет.";
-    return;
-  }
-
-  const html = Object.entries(data).map(([key, s]) => `
-    <div class="student">
-      <p><strong>Имя:</strong> ${s.name ?? '-'}</p>
-      <p><strong>Специальность:</strong> ${s.major ?? '-'}</p>
-      <p><strong>Год выпуска:</strong> ${s.gradYear ?? '-'}</p>
-    </div>
-    <hr>
-  `).join('');
-
-  displayElement.innerHTML = html;
-}, (error) => {
-  console.error("Ошибка чтения:", error);
-  displayElement.textContent = "Ошибка загрузки данных.";
-});
-
-// ==========================================
-// АВТОРИЗАЦИЯ (Вход, Выход, Отслеживание)
-// ==========================================
-
-const provider = new firebase.auth.GithubAuthProvider();
-provider.addScope('user:email');
-
-// Вход
-function signInWithGitHub() {
-  auth.signInWithPopup(provider)
-    .then((result) => {
-      console.log("Успешный вход:", result.user.displayName);
-      // Всю работу по смене кнопок сделает auth.onAuthStateChanged
-    })
-    .catch((error) => {
-      console.error("Ошибка авторизации:", error.message);
-      alert("Не удалось войти: " + error.message);
-    });
-}
-
-// Выход
-function logOut() {
-  auth.signOut()
-    .then(() => {
-      console.log("Пользователь вышел");
-    })
-    .catch((error) => {
-      console.error("Ошибка выхода:", error.message);
-    });
-}
-
-// Отслеживание состояния (срабатывает при загрузке страницы, входе и выходе)
-auth.onAuthStateChanged((user) => {
-  const loginBtn = document.getElementById('login-btn');
-  const logoutBtn = document.getElementById('logout-btn');
-  const greeting = document.getElementById('greeting');
-
-  if (user) {
-    // Пользователь вошел
-    loginBtn.style.display = 'none';
-    logoutBtn.style.display = 'inline-block';
-    
-    // Формируем имя
-    let name = user.displayName;
-    if (!name && user.email) name = user.email.split('@')[0];
-    if (!name) name = "гость";
-    
-    greeting.textContent = `Привет, ${name}!`;
-  } else {
-    // Пользователь не вошел
-    loginBtn.style.display = 'inline-block';
-    logoutBtn.style.display = 'none';
-    greeting.textContent = "";
-  }
-});
-</script>
-</body>
-</html>
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
