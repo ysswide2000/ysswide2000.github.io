@@ -38,10 +38,10 @@
 
   <div id="student-display">Загрузка...</div>
 
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js">\
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-auth-compat.js">\
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-database-compat.js">\
-  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics-compat.js">\
+  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/12.11.0/firebase-analytics-compat.js"></script>
 
   <script>
     // Конфигурация Firebase
@@ -97,12 +97,12 @@ studentsRef.on('value', (snapshot) => {
   }
 
   const html = Object.entries(data).map(([key, s]) => `
-    \<div class="student">
-      \<p>\<strong>Имя:\</strong> ${s.name ?? '-'}\</p>
-      \<p>\<strong>Специальность:\</strong> ${s.major ?? '-'}\</p>
-      \<p>\<strong>Год выпуска:\</strong> ${s.gradYear ?? '-'}\</p>
-    \</div>
-    \<hr>
+    <div class="student">
+      <p><strong>Имя:</strong> ${s.name ?? '-'}</p>
+      <p><strong>Специальность:</strong> ${s.major ?? '-'}</p>
+      <p><strong>Год выпуска:</strong> ${s.gradYear ?? '-'}</p>
+    </div>
+    <hr>
   `).join('');
 
   displayElement.innerHTML = html;
