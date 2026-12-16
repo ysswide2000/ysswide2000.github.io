@@ -82,12 +82,54 @@ class _StudentPageState extends State<StudentPage> {
             message.notification?.title ?? 'Уведомление';
         final body = message.notification?.body ?? '';
 
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('$title\n$body'),
-            duration: const Duration(seconds: 8),
-          ),
-        );
+        final messenger = ScaffoldMessenger.of(context);
+
+        messenger
+          ..hideCurrentMaterialBanner()
+          ..showMaterialBanner(
+            MaterialBanner(
+              elevation: 8,
+              backgroundColor: const Color(0xFF176B58),
+              leading: const Icon(
+                Icons.notifications_active,
+                color: Colors.white,
+                size: 30,
+              ),
+              content: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    body,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    messenger.hideCurrentMaterialBanner();
+                  },
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Закрыть'),
+                ),
+              ],
+            ),
+          );
       },
     );
   }
@@ -222,17 +264,21 @@ class _StudentPageState extends State<StudentPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFEDF4F1),
+
       appBar: AppBar(
         backgroundColor: const Color(0xFF176B58),
         foregroundColor: Colors.white,
         centerTitle: true,
         title: const Text('Студенческий кабинет'),
       ),
+
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
+
           child: StreamBuilder<User?>(
             stream: auth.authStateChanges(),
+
             builder: (context, snapshot) {
               if (snapshot.connectionState ==
                   ConnectionState.waiting) {
@@ -245,7 +291,9 @@ class _StudentPageState extends State<StudentPage> {
                 constraints: const BoxConstraints(
                   maxWidth: 400,
                 ),
+
                 padding: const EdgeInsets.all(30),
+
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
@@ -257,8 +305,10 @@ class _StudentPageState extends State<StudentPage> {
                     ),
                   ],
                 ),
+
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+
                   children: [
                     Icon(
                       user == null
@@ -267,7 +317,9 @@ class _StudentPageState extends State<StudentPage> {
                       size: 90,
                       color: const Color(0xFF176B58),
                     ),
+
                     const SizedBox(height: 20),
+
                     Text(
                       user == null
                           ? 'Добро пожаловать!'
@@ -278,7 +330,9 @@ class _StudentPageState extends State<StudentPage> {
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+
                     const SizedBox(height: 15),
+
                     Text(
                       user == null
                           ? 'Войдите через аккаунт GitHub'
@@ -289,23 +343,32 @@ class _StudentPageState extends State<StudentPage> {
                         fontSize: 16,
                       ),
                     ),
+
                     if (user?.displayName != null &&
                         user?.email != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: Text(user!.email!),
+                        child: Text(
+                          user!.email!,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
+
                     const SizedBox(height: 25),
+
                     SizedBox(
                       width: double.infinity,
                       height: 50,
+
                       child: ElevatedButton.icon(
                         onPressed: loading ? null : changeAuth,
+
                         icon: Icon(
                           user == null
                               ? Icons.login
                               : Icons.logout,
                         ),
+
                         label: Text(
                           loading
                               ? 'Подождите...'
@@ -313,14 +376,21 @@ class _StudentPageState extends State<StudentPage> {
                                   ? 'Войти через GitHub'
                                   : 'Выйти из аккаунта',
                         ),
+
                         style: ElevatedButton.styleFrom(
                           backgroundColor:
                               const Color(0xFF176B58),
                           foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(
+                            borderRadius:
+                                BorderRadius.circular(12),
+                          ),
                         ),
                       ),
                     ),
+
                     const SizedBox(height: 16),
+
                     OutlinedButton.icon(
                       onPressed:
                           pushLoading ? null : enablePush,
@@ -329,6 +399,7 @@ class _StudentPageState extends State<StudentPage> {
                         'Включить уведомления',
                       ),
                     ),
+
                     if (pushStatus.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(top: 8),
@@ -337,6 +408,7 @@ class _StudentPageState extends State<StudentPage> {
                           textAlign: TextAlign.center,
                         ),
                       ),
+
                     if (fcmToken != null)
                       TextButton.icon(
                         onPressed: copyToken,
