@@ -7,6 +7,9 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
+const vapidKey =
+    'BHpGMtkwUMTBiFQKVsSz0h-EFiZTiR21UmTMPOHgvt_kEr26a-WyT_G8XZD-SHHZ8V1rqF1Y2GgGO66FyMQSAWc';
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -60,6 +63,8 @@ class _StudentPageState extends State<StudentPage> {
   final FirebaseAuth auth = FirebaseAuth.instance;
 
   bool loading = false;
+  bool pushLoading = false;
+
   String? fcmToken;
   String pushStatus = '';
 
@@ -69,20 +74,22 @@ class _StudentPageState extends State<StudentPage> {
   void initState() {
     super.initState();
 
-    if (!kIsWeb) {
-      messageSubscription = FirebaseMessaging.onMessage.listen(
-        (RemoteMessage message) {
-          if (!mounted) return;
+    messageSubscription = FirebaseMessaging.onMessage.listen(
+      (RemoteMessage message) {
+        if (!mounted) return;
 
-          final title = message.notification?.title ?? 'Уведомление';
-          final body = message.notification?.body ?? '';
+        final title =
+            message.notification?.title ?? 'Уведомление';
+        final body = message.notification?.body ?? '';
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('$title\n$body')),
-          );
-        },
-      );
-    }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('$title\n$body'),
+            duration: const Duration(seconds: 8),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -91,22 +98,50 @@ class _StudentPageState extends State<StudentPage> {
     super.dispose();
   }
 
-  // Подключение push-уведомлений
   Future<void> enablePush() async {
+    if (pushLoading) return;
+
+    setState(() {
+      pushLoading = true;
+      pushStatus = 'Подключение...';
+    });
+
     try {
       final messaging = FirebaseMessaging.instance;
+
+      if (kIsWeb && !await messaging.isSupported()) {
+        throw Exception(
+          'Браузер не поддерживает веб-пуши',
+        );
+      }
+
       final settings = await messaging.requestPermission();
 
-      if (!mounted) return;
+      if (settings.authorizationStatus !=
+          AuthorizationStatus.authorized) {
+        if (!mounted) return;
 
-      if (settings.authorizationStatus == AuthorizationStatus.denied) {
         setState(() {
-          pushStatus = 'Уведомления запрещены';
+          pushStatus = 'Уведомления не разрешены';
         });
+
         return;
       }
 
-      final token = await messaging.getToken();
+      String? token;
+
+      if (kIsWeb) {
+        final workerUrl = Uri.base.resolve(
+          'firebase-messaging-sw.js',
+        );
+
+        token = await messaging.getToken(
+          vapidKey: vapidKey,
+          serviceWorkerScriptPath: workerUrl.toString(),
+        );
+      } else {
+        token = await messaging.getToken();
+      }
 
       if (!mounted) return;
 
@@ -122,28 +157,37 @@ class _StudentPageState extends State<StudentPage> {
       setState(() {
         pushStatus = 'Ошибка: $error';
       });
+    } finally {
+      if (mounted) {
+        setState(() {
+          pushLoading = false;
+        });
+      }
     }
   }
 
-  // Копирование FCM-токена
   Future<void> copyToken() async {
-    final token = fcmToken;
-    if (token == null) return;
+    if (fcmToken == null) return;
 
-    await Clipboard.setData(ClipboardData(text: token));
+    await Clipboard.setData(
+      ClipboardData(text: fcmToken!),
+    );
 
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('FCM-токен скопирован')),
+      const SnackBar(
+        content: Text('FCM-токен скопирован'),
+      ),
     );
   }
 
-  // Авторизация и выход
   Future<void> changeAuth() async {
     if (loading) return;
 
-    setState(() => loading = true);
+    setState(() {
+      loading = true;
+    });
 
     try {
       if (auth.currentUser != null) {
@@ -161,11 +205,15 @@ class _StudentPageState extends State<StudentPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Ошибка: $error')),
+        SnackBar(
+          content: Text('Ошибка: $error'),
+        ),
       );
     } finally {
       if (mounted) {
-        setState(() => loading = false);
+        setState(() {
+          loading = false;
+        });
       }
     }
   }
@@ -186,14 +234,17 @@ class _StudentPageState extends State<StudentPage> {
           child: StreamBuilder<User?>(
             stream: auth.authStateChanges(),
             builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
+              if (snapshot.connectionState ==
+                  ConnectionState.waiting) {
                 return const CircularProgressIndicator();
               }
 
               final user = snapshot.data;
 
               return Container(
-                constraints: const BoxConstraints(maxWidth: 400),
+                constraints: const BoxConstraints(
+                  maxWidth: 400,
+                ),
                 padding: const EdgeInsets.all(30),
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -234,18 +285,15 @@ class _StudentPageState extends State<StudentPage> {
                           : 'Пользователь: ${user.displayName ?? user.email ?? user.uid}',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 16,
                         color: Colors.black54,
+                        fontSize: 16,
                       ),
                     ),
                     if (user?.displayName != null &&
                         user?.email != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          user!.email!,
-                          textAlign: TextAlign.center,
-                        ),
+                        child: Text(user!.email!),
                       ),
                     const SizedBox(height: 25),
                     SizedBox(
@@ -254,7 +302,9 @@ class _StudentPageState extends State<StudentPage> {
                       child: ElevatedButton.icon(
                         onPressed: loading ? null : changeAuth,
                         icon: Icon(
-                          user == null ? Icons.login : Icons.logout,
+                          user == null
+                              ? Icons.login
+                              : Icons.logout,
                         ),
                         label: Text(
                           loading
@@ -264,36 +314,37 @@ class _StudentPageState extends State<StudentPage> {
                                   : 'Выйти из аккаунта',
                         ),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF176B58),
+                          backgroundColor:
+                              const Color(0xFF176B58),
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
                         ),
                       ),
                     ),
-
-                    // Push-уведомления Android
-                    if (!kIsWeb &&
-                        defaultTargetPlatform == TargetPlatform.android) ...[
-                      const SizedBox(height: 16),
-                      OutlinedButton.icon(
-                        onPressed: enablePush,
-                        icon: const Icon(Icons.notifications),
-                        label: const Text('Включить уведомления'),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed:
+                          pushLoading ? null : enablePush,
+                      icon: const Icon(Icons.notifications),
+                      label: const Text(
+                        'Включить уведомления',
                       ),
-                      if (pushStatus.isNotEmpty)
-                        Text(
+                    ),
+                    if (pushStatus.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
                           pushStatus,
                           textAlign: TextAlign.center,
                         ),
-                      if (fcmToken != null)
-                        TextButton.icon(
-                          onPressed: copyToken,
-                          icon: const Icon(Icons.copy),
-                          label: const Text('Скопировать FCM-токен'),
+                      ),
+                    if (fcmToken != null)
+                      TextButton.icon(
+                        onPressed: copyToken,
+                        icon: const Icon(Icons.copy),
+                        label: const Text(
+                          'Скопировать FCM-токен',
                         ),
-                    ],
+                      ),
                   ],
                 ),
               );
