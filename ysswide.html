@@ -49,119 +49,148 @@
       apiKey: "AIzaSyAG9AAX3HDWDgQJRJ7DEm0opLuc8hAupds",
       authDomain: "mobile-app-3ecc6.firebaseapp.com",
       projectId: "mobile-app-3ecc6",
+      databaseURL: "https://mobile-app-3ecc6-default-rtdb.firebaseio.com",
       storageBucket: "mobile-app-3ecc6.firebasestorage.app",
       messagingSenderId: "714262656790",
       appId: "1:714262656790:web:b44d39104ba5e582858237",
       measurementId: "G-2V19VX9DR6"
     };
 
-    // Инициализация
+        // Инициализация
     firebase.initializeApp(firebaseConfig);
+
     const database = firebase.database();
     const auth = firebase.auth();
-    const studentsRef = database.ref('students');
-
-    // ==========================================
-    // БАЗА ДАННЫХ (Добавление и отображение)
-    // ==========================================
+    const provider = new firebase.auth.GithubAuthProvider();
 
     const form = document.getElementById('student-form');
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
+    const display = document.getElementById('student-display');
+    const loginBtn = document.getElementById('login-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+    const greeting = document.getElementById('greeting');
 
-      const name = document.getElementById('name').value.trim();
-      const major = document.getElementById('major').value.trim();
-      const gradYear = Number(document.getElementById('gradYear').value);
+    let studentsRef = null;
 
-      if (!name || !major || !gradYear) return;
+    form.style.display = 'none';
 
-      const newStudentRef = studentsRef.push();
-      newStudentRef.set({ name, major, gradYear })
-        .then(() => {
-          form.reset();
-          console.log("Студент добавлен!");
-        })
-        .catch((error) => {
-          console.error("Ошибка записи:", error);
-          alert("Не удалось сохранить: " + error.message);
-        });
-    });
+    // Вход через GitHub
+    async function signInWithGitHub() {
+      loginBtn.disabled = true;
 
-    const displayElement = document.getElementById('student-display');
+      try {
+        await auth.signInWithPopup(provider);
+      } catch (error) {
+        alert('Ошибка входа: ' + error.message);
+      } finally {
+        loginBtn.disabled = false;
+      }
+    }
 
-    studentsRef.on('value', (snapshot) => {
-      const data = snapshot.val();
-      if (!data) {
-        displayElement.textContent = "Студентов нет.";
-        return;
+    // Выход из аккаунта
+    async function logOut() {
+      try {
+        await auth.signOut();
+      } catch (error) {
+        alert('Ошибка выхода: ' + error.message);
+      }
+    }
+
+    // Проверка авторизации
+    auth.onAuthStateChanged((user) => {
+      if (studentsRef) {
+        studentsRef.off('value');
+        studentsRef = null;
       }
 
-      const html = Object.entries(data).map(([key, s]) => `
-        <div class="student">
-          <p><strong>Имя:</strong> ${s.name ?? '-'}</p>
-          <p><strong>Специальность:</strong> ${s.major ?? '-'}</p>
-          <p><strong>Год выпуска:</strong> ${s.gradYear ?? '-'}</p>
-        </div>
-        <hr>
-      `).join('');
-
-      displayElement.innerHTML = html;
-    }, (error) => {
-      console.error("Ошибка чтения:", error);
-      displayElement.textContent = "Ошибка загрузки данных.";
-    });
-
-    // ==========================================
-    // АВТОРИЗАЦИЯ (Вход, Выход, Отслеживание)
-    // ==========================================
-
-    const provider = new firebase.auth.GithubAuthProvider();
-    provider.addScope('user:email');
-
-    // Вход
-    function signInWithGitHub() {
-      auth.signInWithPopup(provider)
-        .then((result) => {
-          console.log("Успешный вход:", result.user.displayName);
-        })
-        .catch((error) => {
-          console.error("Ошибка авторизации:", error.message);
-          alert("Не удалось войти: " + error.message);
-        });
-    }
-
-    // Выход
-    function logOut() {
-      auth.signOut()
-        .then(() => {
-          console.log("Пользователь вышел");
-        })
-        .catch((error) => {
-          console.error("Ошибка выхода:", error.message);
-        });
-    }
-
-    // Отслеживание состояния (срабатывает при загрузке страницы, входе и выходе)
-    auth.onAuthStateChanged((user) => {
-      const loginBtn = document.getElementById('login-btn');
-      const logoutBtn = document.getElementById('logout-btn');
-      const greeting = document.getElementById('greeting');
+      display.textContent = '';
+      form.reset();
 
       if (user) {
         loginBtn.style.display = 'none';
         logoutBtn.style.display = 'inline-block';
+        form.style.display = 'flex';
 
-        let name = user.displayName;
-        if (!name && user.email) name = user.email.split('@')[0];
-        if (!name) name = "гость";
+        greeting.textContent = 'Привет, ' +
+          (user.displayName || user.email || 'пользователь') + '!';
 
-        greeting.textContent = `Привет, ${name}!`;
+        studentsRef = database.ref(
+          'users/' + user.uid + '/students'
+        );
+
+        loadStudents();
       } else {
         loginBtn.style.display = 'inline-block';
         logoutBtn.style.display = 'none';
-        greeting.textContent = "";
+        form.style.display = 'none';
+
+        greeting.textContent = '';
+        display.textContent = 'Для просмотра данных войдите через GitHub';
       }
     });
+
+    // Добавление студента
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+
+      if (!studentsRef) return;
+
+      const name = document.getElementById('name').value.trim();
+      const major = document.getElementById('major').value.trim();
+      const gradYear = Number(
+        document.getElementById('gradYear').value
+      );
+
+      if (!name || !major || !gradYear) return;
+
+      try {
+        await studentsRef.push({
+          name,
+          major,
+          gradYear
+        });
+
+        form.reset();
+        alert('Студент добавлен!');
+      } catch (error) {
+        alert('Ошибка записи: ' + error.message);
+      }
+    });
+
+    // Получение списка студентов
+    function loadStudents() {
+      display.textContent = 'Загрузка...';
+
+      studentsRef.on('value', (snapshot) => {
+        display.replaceChildren();
+
+        if (!snapshot.exists()) {
+          display.textContent = 'Студентов пока нет.';
+          return;
+        }
+
+        snapshot.forEach((item) => {
+          const student = item.val();
+
+          const block = document.createElement('div');
+          block.className = 'student';
+
+          const name = document.createElement('p');
+          name.textContent = 'Имя: ' + student.name;
+
+          const major = document.createElement('p');
+          major.textContent = 'Специальность: ' + student.major;
+
+          const year = document.createElement('p');
+          year.textContent = 'Год выпуска: ' + student.gradYear;
+
+          block.append(name, major, year);
+
+          display.append(block, document.createElement('hr'));
+        });
+      }, (error) => {
+        display.textContent = 'Ошибка чтения: ' + error.message;
+      });
+    }
   </script>
 </body>
 </html>
