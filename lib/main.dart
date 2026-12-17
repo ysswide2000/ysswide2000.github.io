@@ -68,6 +68,8 @@ class _StudentPageState extends State<StudentPage> {
   String? fcmToken;
   String pushStatus = '';
 
+  int selectedNavIndex = 0;
+
   StreamSubscription<RemoteMessage>? messageSubscription;
 
   @override
@@ -260,6 +262,23 @@ class _StudentPageState extends State<StudentPage> {
     }
   }
 
+  Widget _buildNavButton(int index, String title) {
+    final bool isSelected = selectedNavIndex == index;
+    return TextButton(
+      onPressed: () {
+        setState(() {
+          selectedNavIndex = index;
+        });
+      },
+      style: TextButton.styleFrom(
+        foregroundColor: Colors.white,
+        backgroundColor:
+            isSelected ? Colors.white24 : Colors.transparent,
+      ),
+      child: Text(title),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -270,6 +289,12 @@ class _StudentPageState extends State<StudentPage> {
         foregroundColor: Colors.white,
         centerTitle: true,
         title: const Text('Студенческий кабинет'),
+        actions: [
+          _buildNavButton(0, 'Кабинет'),
+          _buildNavButton(1, 'Расписание'),
+          _buildNavButton(2, 'Уведомления'),
+          const SizedBox(width: 8),
+        ],
       ),
 
       body: Center(
