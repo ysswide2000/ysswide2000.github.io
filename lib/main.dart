@@ -279,6 +279,139 @@ class _StudentPageState extends State<StudentPage> {
     );
   }
 
+  Widget _buildAboutTab(User? user) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(
+          Icons.info_outline,
+          size: 80,
+          color: Color(0xFF176B58),
+        ),
+        const SizedBox(height: 20),
+        const Text(
+          'Обо мне',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 15),
+        Text(
+          user == null
+              ? 'Студенческий кабинет. Войдите через GitHub на вкладке «Кабинет», чтобы увидеть данные аккаунта.'
+              : 'Имя: ${user.displayName ?? 'Не указано'}\nEmail: ${user.email ?? 'Не указан'}\nUID: ${user.uid}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.black54,
+            fontSize: 16,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCabinetTab(User? user) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(
+          user == null
+              ? Icons.school_outlined
+              : Icons.account_circle,
+          size: 90,
+          color: const Color(0xFF176B58),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          user == null
+              ? 'Добро пожаловать!'
+              : 'Личный кабинет',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+        const SizedBox(height: 15),
+        Text(
+          user == null
+              ? 'Войдите через аккаунт GitHub'
+              : 'Пользователь: ${user.displayName ?? user.email ?? user.uid}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Colors.black54,
+            fontSize: 16,
+          ),
+        ),
+        if (user?.displayName != null &&
+            user?.email != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 10),
+            child: Text(
+              user!.email!,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        const SizedBox(height: 25),
+        SizedBox(
+          width: double.infinity,
+          height: 50,
+          child: ElevatedButton.icon(
+            onPressed: loading ? null : changeAuth,
+            icon: Icon(
+              user == null
+                  ? Icons.login
+                  : Icons.logout,
+            ),
+            label: Text(
+              loading
+                  ? 'Подождите...'
+                  : user == null
+                      ? 'Войти через GitHub'
+                      : 'Выйти из аккаунта',
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor:
+                  const Color(0xFF176B58),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius:
+                    BorderRadius.circular(12),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton.icon(
+          onPressed:
+              pushLoading ? null : enablePush,
+          icon: const Icon(Icons.notifications),
+          label: const Text(
+            'Включить уведомления',
+          ),
+        ),
+        if (pushStatus.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              pushStatus,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        if (fcmToken != null)
+          TextButton.icon(
+            onPressed: copyToken,
+            icon: const Icon(Icons.copy),
+            label: const Text(
+              'Скопировать FCM-токен',
+            ),
+          ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -291,8 +424,7 @@ class _StudentPageState extends State<StudentPage> {
         title: const Text('Студенческий кабинет'),
         actions: [
           _buildNavButton(0, 'Кабинет'),
-          _buildNavButton(1, 'Расписание'),
-          _buildNavButton(2, 'Уведомления'),
+          _buildNavButton(1, 'Обо мне'),
           const SizedBox(width: 8),
         ],
       ),
@@ -331,119 +463,9 @@ class _StudentPageState extends State<StudentPage> {
                   ],
                 ),
 
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-
-                  children: [
-                    Icon(
-                      user == null
-                          ? Icons.school_outlined
-                          : Icons.account_circle,
-                      size: 90,
-                      color: const Color(0xFF176B58),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    Text(
-                      user == null
-                          ? 'Добро пожаловать!'
-                          : 'Личный кабинет',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 15),
-
-                    Text(
-                      user == null
-                          ? 'Войдите через аккаунт GitHub'
-                          : 'Пользователь: ${user.displayName ?? user.email ?? user.uid}',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Colors.black54,
-                        fontSize: 16,
-                      ),
-                    ),
-
-                    if (user?.displayName != null &&
-                        user?.email != null)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          user!.email!,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-
-                    const SizedBox(height: 25),
-
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-
-                      child: ElevatedButton.icon(
-                        onPressed: loading ? null : changeAuth,
-
-                        icon: Icon(
-                          user == null
-                              ? Icons.login
-                              : Icons.logout,
-                        ),
-
-                        label: Text(
-                          loading
-                              ? 'Подождите...'
-                              : user == null
-                                  ? 'Войти через GitHub'
-                                  : 'Выйти из аккаунта',
-                        ),
-
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor:
-                              const Color(0xFF176B58),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius:
-                                BorderRadius.circular(12),
-                          ),
-                        ),
-                      ),
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    OutlinedButton.icon(
-                      onPressed:
-                          pushLoading ? null : enablePush,
-                      icon: const Icon(Icons.notifications),
-                      label: const Text(
-                        'Включить уведомления',
-                      ),
-                    ),
-
-                    if (pushStatus.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 8),
-                        child: Text(
-                          pushStatus,
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-
-                    if (fcmToken != null)
-                      TextButton.icon(
-                        onPressed: copyToken,
-                        icon: const Icon(Icons.copy),
-                        label: const Text(
-                          'Скопировать FCM-токен',
-                        ),
-                      ),
-                  ],
-                ),
+                child: selectedNavIndex == 1
+                    ? _buildAboutTab(user)
+                    : _buildCabinetTab(user),
               );
             },
           ),
